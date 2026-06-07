@@ -1,0 +1,96 @@
+# 病案首页规则库
+# 覆盖飞行检查常见的病案首页逻辑错误
+
+version: "1.0"
+metadata:
+  author: "pre-inspection-simulator"
+  description: "病案首页逻辑错误检测规则库"
+  category: "病案首页"
+
+rules:
+  # 规则1：诊断冲突 - 相互排斥的诊断同时存在
+  - id: "EMR_001"
+    name: "诊断冲突检测"
+    category: "病案首页"
+    description: "检测同时存在相互排斥的诊断（如妊娠状态+子宫切除术后）"
+    severity: 2
+    data_source: "病案"
+    tags: ["诊断冲突", "逻辑错误", "病案质控"]
+    enabled: true
+    conditions:
+      - field: "diagnosis_main"
+        operator: "contains"
+        value: "妊娠"
+        logic: "and"
+      - field: "diagnosis_subs"
+        operator: "contains"
+        value: "子宫切除"
+        logic: "and"
+
+  # 规则2：入出院时间矛盾
+  - id: "EMR_002"
+    name: "入出院时间矛盾检测"
+    category: "病案首页"
+    description: "检测入院时间晚于出院时间的逻辑错误"
+    severity: 3
+    data_source: "病案"
+    tags: ["时间矛盾", "逻辑错误", "病案质控"]
+    enabled: true
+    conditions:
+      - field: "admission_date"
+        operator: "gt"
+        value: "discharge_date"
+        logic: "and"
+
+  # 规则3：手术操作遗漏
+  - id: "EMR_003"
+    name: "手术操作遗漏检测"
+    category: "病案首页"
+    description: "检测大型手术但未填写手术操作信息的异常"
+    severity: 2
+    data_source: "病案"
+    tags: ["手术遗漏", "信息缺失", "病案质控"]
+    enabled: true
+    conditions:
+      - field: "diagnosis_main"
+        operator: "contains"
+        value: "手术"
+        logic: "and"
+      - field: "operations"
+        operator: "eq"
+        value: ""
+        logic: "and"
+
+  # 规则4：住院天数异常
+  - id: "EMR_004"
+    name: "住院天数异常检测"
+    category: "病案首页"
+    description: "检测住院天数超过该科室平均住院日的2倍"
+    severity: 1
+    data_source: "病案"
+    tags: ["住院天数", "异常预警", "科室指标"]
+    enabled: true
+    conditions:
+      - field: "stay_days"
+        operator: "gt"
+        value: "21"
+        logic: "and"
+      - field: "department"
+        operator: "eq"
+        value: "内科"
+        logic: "and"
+
+  # 规则5：诊断数量异常
+  - id: "EMR_005"
+    name: "诊断数量异常检测"
+    category: "病案首页"
+    description: "检测诊断数量过多（超过10个）可能存在的诊断填充行为"
+    severity: 1
+    data_source: "病案"
+    tags: ["诊断数量", "异常预警", "DRG权重"]
+    enabled: true
+    conditions:
+      - field: "diagnosis_count"
+        operator: "gt"
+        value: "10"
+        logic: "and"

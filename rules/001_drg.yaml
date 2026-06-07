@@ -1,0 +1,104 @@
+# DRG 结算规则库
+# 覆盖飞行检查常见的 DRG 结算违规场景
+
+version: "1.0"
+metadata:
+  author: "pre-inspection-simulator"
+  description: "DRG结算违规检测规则库"
+  category: "DRG结算"
+
+rules:
+  # 规则1：分解住院 - 同一患者短期内多次入院
+  - id: "DRG_001"
+    name: "分解住院检测"
+    category: "DRG结算"
+    description: "检测同一患者在短期内（如7天内）多次入院的分解住院行为"
+    severity: 3
+    data_source: "DRG"
+    tags: ["分解住院", "重复入院", "DRG控费"]
+    enabled: true
+    conditions:
+      - field: "patient_id"
+        operator: "eq"
+        value: "patient_id"
+        logic: "and"
+      - field: "admission_date"
+        operator: "gt"
+        value: "7"
+        logic: "and"
+
+  # 规则2：挂床住院 - 患者实际未在医院
+  - id: "DRG_002"
+    name: "挂床住院检测"
+    category: "DRG结算"
+    description: "检测住院天数明显超出合理范围（如住院30天以上且无特殊病情）的挂床行为"
+    severity: 3
+    data_source: "DRG"
+    tags: ["挂床住院", "虚假住院", "DRG控费"]
+    enabled: true
+    conditions:
+      - field: "stay_days"
+        operator: "gt"
+        value: "30"
+        logic: "and"
+      - field: "total_fee"
+        operator: "lt"
+        value: "5000"
+        logic: "and"
+
+  # 规则3：虚增服务次数
+  - id: "DRG_003"
+    name: "虚增服务次数检测"
+    category: "DRG结算"
+    description: "检测同一天多项相同医疗服务项目收费异常（如一天内雾化超过6次）"
+    severity: 2
+    data_source: "DRG"
+    tags: ["虚增服务", "过度医疗", "收费异常"]
+    enabled: true
+    conditions:
+      - field: "service_count"
+        operator: "gt"
+        value: "6"
+        logic: "and"
+      - field: "service_type"
+        operator: "eq"
+        value: "雾化"
+        logic: "and"
+
+  # 规则4：DRG分组与诊断不匹配
+  - id: "DRG_004"
+    name: "DRG分组与诊断冲突"
+    category: "DRG结算"
+    description: "检测主诊断与DRG分组代码明显不匹配的异常"
+    severity: 2
+    data_source: "DRG"
+    tags: ["DRG分组", "诊断不匹配", "编码错误"]
+    enabled: true
+    conditions:
+      - field: "diagnosis_main"
+        operator: "contains"
+        value: "骨折"
+        logic: "and"
+      - field: "drg_code"
+        operator: "regex"
+        value: "^I[0-9]{2}"
+        logic: "and"
+
+  # 规则5：费用超限预警
+  - id: "DRG_005"
+    name: "单均费用超限预警"
+    category: "DRG结算"
+    description: "单次住院总费用显著高于该DRG组标准费用上限（标准费用的1.5倍）"
+    severity: 1
+    data_source: "DRG"
+    tags: ["费用预警", "超限", "成本控制"]
+    enabled: true
+    conditions:
+      - field: "total_fee"
+        operator: "gt"
+        value: "50000"
+        logic: "and"
+      - field: "fee_per_day"
+        operator: "gt"
+        value: "2000"
+        logic: "and"

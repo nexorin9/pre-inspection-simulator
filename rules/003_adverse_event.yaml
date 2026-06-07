@@ -1,0 +1,96 @@
+# 不良事件规则库
+# 覆盖飞行检查常见的不良事件上报违规
+
+version: "1.0"
+metadata:
+  author: "pre-inspection-simulator"
+  description: "不良事件超时/漏报检测规则库"
+  category: "不良事件"
+
+rules:
+  # 规则1：超时上报（24小时）
+  - id: "AE_001"
+    name: "不良事件超时上报检测"
+    category: "不良事件"
+    description: "检测不良事件发生到上报时间超过24小时的超时行为"
+    severity: 2
+    data_source: "不良事件"
+    tags: ["超时上报", "上报延迟", "不良事件"]
+    enabled: true
+    conditions:
+      - field: "report_delay_hours"
+        operator: "gt"
+        value: "24"
+        logic: "and"
+
+  # 规则2：超时上报（48小时，严重）
+  - id: "AE_002"
+    name: "不良事件严重超时检测"
+    category: "不良事件"
+    description: "检测不良事件发生到上报时间超过48小时的严重超时行为"
+    severity: 3
+    data_source: "不良事件"
+    tags: ["严重超时", "上报延迟", "不良事件"]
+    enabled: true
+    conditions:
+      - field: "report_delay_hours"
+        operator: "gt"
+        value: "48"
+        logic: "and"
+
+  # 规则3：漏报检测
+  - id: "AE_003"
+    name: "不良事件漏报检测"
+    category: "不良事件"
+    description: "检测严重不良事件（如患者死亡）但系统无上报记录"
+    severity: 3
+    data_source: "不良事件"
+    tags: ["漏报", "严重不良事件", "患者安全"]
+    enabled: true
+    conditions:
+      - field: "event_type"
+        operator: "contains"
+        value: "死亡"
+        logic: "and"
+      - field: "has_report"
+        operator: "eq"
+        value: "false"
+        logic: "and"
+
+  # 规则4：重复上报
+  - id: "AE_004"
+    name: "不良事件重复上报检测"
+    category: "不良事件"
+    description: "检测同一患者同一类型事件在短期内重复上报"
+    severity: 1
+    data_source: "不良事件"
+    tags: ["重复上报", "数据异常", "不良事件"]
+    enabled: true
+    conditions:
+      - field: "duplicate_count"
+        operator: "gt"
+        value: "1"
+        logic: "and"
+      - field: "time_window_days"
+        operator: "lt"
+        value: "7"
+        logic: "and"
+
+  # 规则5：未按规定等级上报
+  - id: "AE_005"
+    name: "不良事件等级错报检测"
+    category: "不良事件"
+    description: "检测严重程度较高的不良事件但上报等级较低的异常"
+    severity: 2
+    data_source: "不良事件"
+    tags: ["等级错报", "上报不规范", "不良事件"]
+    enabled: true
+    conditions:
+      - field: "actual_severity"
+        operator: "eq"
+        value: "严重"
+        logic: "and"
+      - field: "reported_severity"
+        operator: "eq"
+        value: "轻微"
+        logic: "and"

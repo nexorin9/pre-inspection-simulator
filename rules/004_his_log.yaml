@@ -1,0 +1,104 @@
+# HIS 日志规则库
+# 覆盖飞行检查常见的 HIS 操作异常
+
+version: "1.0"
+metadata:
+  author: "pre-inspection-simulator"
+  description: "HIS日志异常操作检测规则库"
+  category: "HIS日志"
+
+rules:
+  # 规则1：大额退费异常
+  - id: "HIS_001"
+    name: "大额退费异常检测"
+    category: "HIS日志"
+    description: "检测单次退费金额超过5000元的异常退费行为"
+    severity: 2
+    data_source: "HIS"
+    tags: ["大额退费", "权限异常", "财务风险"]
+    enabled: true
+    conditions:
+      - field: "operation_type"
+        operator: "eq"
+        value: "退费"
+        logic: "and"
+      - field: "amount"
+        operator: "gt"
+        value: "5000"
+        logic: "and"
+
+  # 规则2：权限滥用 - 非工作时间的敏感操作
+  - id: "HIS_002"
+    name: "非工作时间敏感操作检测"
+    category: "HIS日志"
+    description: "检测在非工作时间（如凌晨2-6点）进行的敏感操作（如修改诊断、删除处方）"
+    severity: 2
+    data_source: "HIS"
+    tags: ["权限滥用", "非工作时间", "数据安全"]
+    enabled: true
+    conditions:
+      - field: "operation_type"
+        operator: "in"
+        value: ["修改诊断", "删除处方", "调整费用"]
+        logic: "and"
+      - field: "hour"
+        operator: "in"
+        value: [2, 3, 4, 5, 6]
+        logic: "and"
+
+  # 规则3：数据篡改痕迹
+  - id: "HIS_003"
+    name: "数据篡改痕迹检测"
+    category: "HIS日志"
+    description: "检测同一记录在短时间内被多次修改的异常"
+    severity: 3
+    data_source: "HIS"
+    tags: ["数据篡改", "日志异常", "数据安全"]
+    enabled: true
+    conditions:
+      - field: "modify_count"
+        operator: "gt"
+        value: "3"
+        logic: "and"
+      - field: "time_window_minutes"
+        operator: "lt"
+        value: "30"
+        logic: "and"
+
+  # 规则4：操作员权限越界
+  - id: "HIS_004"
+    name: "操作员权限越界检测"
+    category: "HIS日志"
+    description: "检测普通操作员执行了需要更高权限的操作（如修改他人处方）"
+    severity: 2
+    data_source: "HIS"
+    tags: ["权限越界", "操作异常", "数据安全"]
+    enabled: true
+    conditions:
+      - field: "operation_type"
+        operator: "eq"
+        value: "修改他人处方"
+        logic: "and"
+      - field: "operator_role"
+        operator: "eq"
+        value: "普通护士"
+        logic: "and"
+
+  # 规则5：连环操作异常
+  - id: "HIS_005"
+    name: "连环操作异常检测"
+    category: "HIS日志"
+    description: "检测同一操作员在短时间内（如5分钟）对多个不同患者执行相同操作"
+    severity: 1
+    data_source: "HIS"
+    tags: ["连环操作", "操作异常", "数据异常"]
+    enabled: true
+    conditions:
+      - field: "same_operation_count"
+        operator: "gt"
+        value: "5"
+        logic: "and"
+      - field: "time_window_minutes"
+        operator: "lt"
+        value: "5"
+        logic: "and"
